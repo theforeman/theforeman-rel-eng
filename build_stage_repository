@@ -215,6 +215,7 @@ def prod_repository(collection, version, dist, arch):
 def copr_repository_urls(repository):
     cmd = [
         DNF,
+        '--setopt=copr.skip_if_unavailable=False',
         'reposync',
         '--urls',
         '--refresh',
@@ -233,6 +234,7 @@ def compare_repositories(new_repository, old_repository, arch, source=False):
         DNF,
         '--config',
         f'tmp/dnf.conf',
+        '--setopt=new.skip_if_unavailable=False',
         'repodiff',
         '--simple',
         '--refresh',
@@ -345,6 +347,11 @@ def add_packages_from_copr(collection, version, dist, arch, rpm_dir, srpm_dir, f
 
 
 def update_repositories(collection, version, dist, rpm_dir, srpm_dir, foreman_version):
+    # Uploading an empty repository would delete the packages already in staging.
+    for repo_dir in (rpm_dir, srpm_dir):
+        if not glob.glob(os.path.join(repo_dir, '*.rpm')):
+            raise RuntimeError(f'Refusing to publish empty repository: {repo_dir}')
+
     create_repository(rpm_dir)
     create_repository(srpm_dir)
 
